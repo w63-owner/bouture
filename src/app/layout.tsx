@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Toaster } from "@/components/ui/toast";
 import { AppShell } from "@/components/layout/app-shell";
+import { AuthProvider } from "@/components/layout/auth-provider";
 import { ConnectivityProvider } from "@/components/layout/connectivity-provider";
 import { OfflineBanner } from "@/components/ui/offline-banner";
 import { PwaInstallPrompt } from "@/components/layout/install-prompt";
@@ -52,11 +53,13 @@ export default function RootLayout({
     <html lang="fr" className="h-full antialiased">
       <body className="h-dvh flex flex-col font-body bg-background text-foreground">
         <ConnectivityProvider>
-          <SplashScreen />
-          <OfflineBanner />
-          <AppShell>{children}</AppShell>
-          <Toaster />
-          <PwaInstallPrompt />
+          <AuthProvider>
+            <SplashScreen />
+            <OfflineBanner />
+            <AppShell>{children}</AppShell>
+            <Toaster />
+            <PwaInstallPrompt />
+          </AuthProvider>
         </ConnectivityProvider>
       </body>
     </html>

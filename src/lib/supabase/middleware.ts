@@ -34,15 +34,22 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
+  // Routes requiring full auth (exact match or any sub-path)
   const protectedRoutes = [
     "/donner",
     "/messages",
     "/profil",
-    "/collection/ajouter",
   ];
-  const isProtected = protectedRoutes.some(
-    (route) => pathname === route || pathname.startsWith(route + "/"),
-  );
+  // Prefixes requiring auth (every path that starts with these)
+  const protectedPrefixes = [
+    "/collection/", // /collection/ajouter, /collection/[plantId], etc.
+  ];
+
+  const isProtected =
+    protectedRoutes.some(
+      (route) => pathname === route || pathname.startsWith(route + "/"),
+    ) ||
+    protectedPrefixes.some((prefix) => pathname.startsWith(prefix));
 
   if (isProtected && !user) {
     const url = request.nextUrl.clone();

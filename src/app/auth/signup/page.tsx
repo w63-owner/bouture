@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { UserPlus, Mail, ArrowLeft } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
@@ -32,8 +32,10 @@ const signupSchema = z
 type SignupFormData = z.infer<typeof signupSchema>;
 
 export default function SignupPage() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = sanitizeReturnTo(searchParams.get("returnTo"));
+
   const [serverError, setServerError] = useState<string | null>(null);
   const [emailSent, setEmailSent] = useState(false);
   const [sentEmail, setSentEmail] = useState("");
@@ -44,14 +46,14 @@ export default function SignupPage() {
     formState: { errors, isSubmitting },
   } = useForm<SignupFormData>({
     resolver: zodResolver(signupSchema),
-    mode: "onBlur", // Valider chaque champ à la perte de focus (WCAG 3.3.1)
+    mode: "onBlur",
   });
 
   async function onSubmit(data: SignupFormData) {
     setServerError(null);
     const supabase = createClient();
 
-    const { error } = await supabase.auth.signUp({
+    const { data: signupData, error } = await supabase.auth.signUp({
       email: data.email,
       password: data.password,
       options: {
@@ -60,21 +62,31 @@ export default function SignupPage() {
     });
 
     if (error) {
-      const message = mapSignupError(error.message);
-      setServerError(message);
+      setServerError(mapSignupError(error.message));
       return;
     }
 
+    // If the user has an active session immediately (email confirmation disabled),
+    // redirect to onboarding with the original returnTo preserved.
+    if (signupData.session) {
+      router.push(`/auth/onboarding?next=${encodeURIComponent(returnTo)}`);
+      router.refresh();
+      return;
+    }
+
+    // Otherwise show the email-sent confirmation screen.
     setSentEmail(data.email);
     setEmailSent(true);
   }
+
+  // ─── Email sent confirmation screen ─────────────────────────────────────
 
   if (emailSent) {
     return (
       <Card>
         <div className="flex flex-col items-center text-center">
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-            <Mail className="h-8 w-8 text-primary" />
+            <Mail className="h-8 w-8 text-primary" aria-hidden="true" />
           </div>
           <h1 className="font-display text-2xl font-semibold text-neutral-900">
             Vérifiez votre email
@@ -85,20 +97,22 @@ export default function SignupPage() {
             <br />
             Cliquez sur le lien pour activer votre compte.
           </p>
-          <p className="mt-4 text-xs text-neutral-600">
-            Vous ne trouvez pas l&apos;email ? Vérifiez vos spams.
+          <p className="mt-4 text-xs text-neutral-500">
+            Vous ne trouvez pas l&apos;email&nbsp;? Vérifiez vos spams.
           </p>
           <Link
             href={buildLoginUrl(returnTo)}
             className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Retour à la connexion
           </Link>
         </div>
       </Card>
     );
   }
+
+  // ─── Sign-up form ────────────────────────────────────────────────────────
 
   return (
     <Card>
@@ -113,7 +127,11 @@ export default function SignupPage() {
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
         {serverError && (
-          <div className="rounded-btn bg-error/10 px-4 py-3 text-sm text-error" role="alert">
+          <div
+            className="rounded-btn bg-error/10 px-4 py-3 text-sm text-error"
+            role="alert"
+            aria-live="polite"
+          >
             {serverError}
           </div>
         )}
@@ -121,12 +139,14 @@ export default function SignupPage() {
         <Input
           label="Email"
           type="email"
-          placeholder="vous@exemple.com"
+          placeholder="vous@exemple.com…"
           autoComplete="email"
+          spellCheck={false}
           error={errors.email?.message}
           {...register("email")}
         />
 
+        {/* Input has a built-in visibility toggle for type="password" */}
         <Input
           label="Mot de passe"
           type="password"
@@ -147,13 +167,13 @@ export default function SignupPage() {
         />
 
         <Button type="submit" loading={isSubmitting} className="mt-2 w-full">
-          <UserPlus className="h-4 w-4" />
+          <UserPlus className="h-4 w-4" aria-hidden="true" />
           Créer mon compte
         </Button>
       </form>
 
       <p className="mt-6 text-center text-sm text-neutral-600">
-        Déjà un compte ?{" "}
+        Déjà un compte&nbsp;?{" "}
         <Link
           href={buildLoginUrl(returnTo)}
           className="font-semibold text-primary hover:underline"
@@ -165,8 +185,13 @@ export default function SignupPage() {
   );
 }
 
+// ─── Helpers ────────────────────────────────────────────────────────────────
+
 function mapSignupError(message: string): string {
-  if (message.includes("User already registered") || message.includes("already been registered")) {
+  if (
+    message.includes("User already registered") ||
+    message.includes("already been registered")
+  ) {
     return "Un compte existe déjà avec cet email.";
   }
   if (message.includes("Password should be at least")) {

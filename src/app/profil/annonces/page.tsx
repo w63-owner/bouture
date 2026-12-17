@@ -33,7 +33,7 @@ export default function MesAnnoncesPage() {
     } = await supabase.auth.getUser();
 
     if (!user) {
-      router.replace("/auth/login");
+      router.replace("/carte");
       return;
     }
 

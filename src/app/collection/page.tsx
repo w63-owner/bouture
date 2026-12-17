@@ -10,7 +10,6 @@ import {
   useTransform,
   type PanInfo,
 } from "framer-motion";
-import { createClient } from "@/lib/supabase/client";
 import {
   getAllSpecies,
   type SpeciesRow,
@@ -21,13 +20,19 @@ import {
 } from "@/lib/supabase/queries/plant-library";
 import { PlantIllustration } from "@/components/ui/plant-illustrations";
 import { Button } from "@/components/ui/button";
+import { useAuthStore } from "@/lib/stores/auth-store";
+import { AuthGate } from "@/components/auth/auth-gate";
 
 type TabValue = "all" | "owned" | "missing";
 
-const TABS: { value: TabValue; label: string }[] = [
+const TABS_AUTH: { value: TabValue; label: string }[] = [
   { value: "all", label: "Toutes" },
-  { value: "owned", label: "Possédées" },
+  { value: "owned", label: "Mes plantes" },
   { value: "missing", label: "Manquantes" },
+];
+
+const TABS_GUEST: { value: TabValue; label: string }[] = [
+  { value: "all", label: "Toutes les espèces" },
 ];
 
 const DISMISS_THRESHOLD = 100;
@@ -48,6 +53,9 @@ const cardVariants = {
 
 export default function CollectionPage() {
   const router = useRouter();
+  const authUser = useAuthStore((s) => s.user);
+  const authLoading = useAuthStore((s) => s.loading);
+
   const [species, setSpecies] = useState<SpeciesRow[]>([]);
   const [ownedIds, setOwnedIds] = useState<Set<number>>(new Set());
   const [speciesPlantMap, setSpeciesPlantMap] = useState<Map<number, string>>(
@@ -62,6 +70,7 @@ export default function CollectionPage() {
   const [selectedSpecies, setSelectedSpecies] = useState<SpeciesRow | null>(
     null,
   );
+  const [authGateOpen, setAuthGateOpen] = useState(false);
   const pageRef = useRef(0);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
@@ -97,15 +106,12 @@ export default function CollectionPage() {
 
   useEffect(() => {
     const init = async () => {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (user) {
+      // Only fetch personal collection data when the user is authenticated
+      if (!authLoading && authUser) {
         try {
           const [ids, plantMap] = await Promise.all([
-            getUserOwnedSpeciesIds(user.id),
-            getUserPlantsBySpecies(user.id),
+            getUserOwnedSpeciesIds(authUser.id),
+            getUserPlantsBySpecies(authUser.id),
           ]);
           setOwnedIds(ids);
           setSpeciesPlantMap(plantMap);
@@ -115,8 +121,11 @@ export default function CollectionPage() {
       }
       loadSpecies(0, false);
     };
-    init();
-  }, [loadSpecies]);
+    // Wait until auth resolves so we don't make two passes
+    if (!authLoading) {
+      init();
+    }
+  }, [loadSpecies, authUser, authLoading]);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -164,6 +173,11 @@ export default function CollectionPage() {
   const totalCount = species.length;
 
   const handleCardClick = (s: SpeciesRow) => {
+    if (!authUser) {
+      // Guest: show discovery sheet (leads to map) but gate the add action
+      setSelectedSpecies(s);
+      return;
+    }
     if (ownedIds.has(s.id)) {
       const plantId = speciesPlantMap.get(s.id);
       if (plantId) {
@@ -181,14 +195,31 @@ export default function CollectionPage() {
         <div className="flex items-center gap-3">
           <div className="flex flex-1 flex-col">
             <h1 className="text-lg font-display font-semibold text-neutral-900">
-              Collection
+              {authUser ? "Collection" : "Plantes"}
             </h1>
-            {!loading && (
+            {!loading && authUser && (
               <p className="text-xs text-neutral-500">
                 {ownedCount}/{totalCount} espèces collectionnées
               </p>
             )}
+            {!loading && !authUser && (
+              <p className="text-xs text-neutral-500">
+                {totalCount} espèces disponibles
+              </p>
+            )}
           </div>
+
+          {/* CTA for guests */}
+          {!authLoading && !authUser && (
+            <button
+              type="button"
+              onClick={() => setAuthGateOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-btn bg-primary px-3 py-1.5 text-xs font-semibold text-white shadow-btn hover:bg-primary-light transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              Ma collection
+            </button>
+          )}
         </div>
 
         {/* Search */}
@@ -198,7 +229,8 @@ export default function CollectionPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Rechercher une espèce..."
+            placeholder="Rechercher une espèce…"
+            aria-label="Rechercher une espèce"
             className="w-full rounded-pill border-[1.5px] border-neutral-300 bg-neutral-100 py-2 pl-9 pr-9 text-sm text-neutral-900 placeholder:text-neutral-400 transition-colors focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
           />
           {search && (
@@ -206,15 +238,16 @@ export default function CollectionPage() {
               type="button"
               onClick={() => setSearch("")}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
+              aria-label="Effacer la recherche"
             >
               <X className="h-4 w-4" />
             </button>
           )}
         </div>
 
-        {/* Tabs */}
+        {/* Tabs — personal tabs only for connected users */}
         <div className="mt-3 flex gap-2">
-          {TABS.map((tab) => (
+          {(authUser ? TABS_AUTH : TABS_GUEST).map((tab) => (
             <button
               key={tab.value}
               type="button"
@@ -260,7 +293,7 @@ export default function CollectionPage() {
                     ? "Félicitations, votre collection est complète."
                     : "Découvrez les espèces de la communauté Bouture et ajoutez-les à votre collection."}
             </p>
-            {!debouncedSearch && activeTab === "all" && (
+            {!debouncedSearch && activeTab === "all" && authUser && (
               <button
                 type="button"
                 onClick={() => router.push("/collection/ajouter")}
@@ -282,7 +315,9 @@ export default function CollectionPage() {
             key={`${activeTab}-${debouncedSearch}`}
           >
             {filteredSpecies.map((s) => {
-              const isOwned = ownedIds.has(s.id);
+              const isOwned = authUser ? ownedIds.has(s.id) : false;
+              const showOwnershipBadge = !!authUser;
+
               return (
                 <motion.button
                   key={s.id}
@@ -290,14 +325,16 @@ export default function CollectionPage() {
                   variants={cardVariants}
                   onClick={() => handleCardClick(s)}
                   className={`group relative flex flex-col items-center overflow-hidden rounded-card bg-white shadow-card transition-all duration-300 ${
-                    isOwned
+                    showOwnershipBadge && isOwned
                       ? "ring-2 ring-green-400/60 hover:shadow-md"
-                      : "hover:opacity-60"
+                      : "hover:shadow-md"
                   }`}
                 >
                   <div
                     className={`relative flex aspect-square w-full items-center justify-center p-4 ${
-                      isOwned ? "bg-neutral-50" : "bg-neutral-100 grayscale opacity-40"
+                      showOwnershipBadge && !isOwned
+                        ? "bg-neutral-100 grayscale opacity-40"
+                        : "bg-neutral-50"
                     }`}
                   >
                     {s.illustration_url ? (
@@ -314,12 +351,12 @@ export default function CollectionPage() {
                       />
                     )}
 
-                    {isOwned && (
+                    {showOwnershipBadge && isOwned && (
                       <span className="absolute top-1.5 left-1.5 rounded-pill bg-green-100 px-1.5 py-0.5 text-[9px] font-semibold text-green-800">
                         ✓
                       </span>
                     )}
-                    {!isOwned && (
+                    {showOwnershipBadge && !isOwned && (
                       <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-neutral-300/60 text-[10px] font-bold text-neutral-500">
                         ?
                       </span>
@@ -354,20 +391,41 @@ export default function CollectionPage() {
         {selectedSpecies && (
           <DiscoverySheet
             species={selectedSpecies}
+            isGuest={!authUser}
             onClose={() => setSelectedSpecies(null)}
+            onAddToCollection={() => {
+              if (!authUser) {
+                setSelectedSpecies(null);
+                setAuthGateOpen(true);
+              } else {
+                router.push(`/collection/ajouter?speciesId=${selectedSpecies.id}`);
+              }
+            }}
           />
         )}
       </AnimatePresence>
+
+      {/* Auth gate for guest actions (collection management) */}
+      <AuthGate
+        open={authGateOpen}
+        onClose={() => setAuthGateOpen(false)}
+        action="collection"
+        returnTo="/collection"
+      />
     </div>
   );
 }
 
 function DiscoverySheet({
   species,
+  isGuest,
   onClose,
+  onAddToCollection,
 }: {
   species: SpeciesRow;
+  isGuest: boolean;
   onClose: () => void;
+  onAddToCollection: () => void;
 }) {
   const router = useRouter();
   const y = useMotionValue(0);
@@ -456,13 +514,10 @@ function DiscoverySheet({
               variant="outline"
               size="lg"
               className="w-full"
-              onClick={() => {
-                onClose();
-                router.push(`/collection/ajouter?speciesId=${species.id}`);
-              }}
+              onClick={onAddToCollection}
             >
               <Plus className="h-4 w-4" />
-              Ajouter manuellement
+              {isGuest ? "Ajouter à ma collection" : "Ajouter manuellement"}
             </Button>
           </div>
         </div>

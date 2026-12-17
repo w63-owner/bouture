@@ -10,12 +10,8 @@ export interface PublicProfileData {
   listings_given: number;
   followers_count: number;
   following_count: number;
-  plants: {
-    id: string;
-    species_name: string;
-    photos: string[];
-    status: "collection" | "for_donation" | "donated";
-  }[];
+  // Note: plant_library is intentionally NOT exposed here — it is restricted
+  // to the owner via RLS (migration 20261217000000_restrict_plant_library_rls).
   listings: {
     id: string;
     species_name: string;
@@ -38,8 +34,8 @@ export async function getPublicProfile(
 
   if (error || !profile) return null;
 
-  const [givenRes, followersRes, followingRes, plantsRes, listingsRes] =
-    await Promise.all([
+  const [givenRes, followersRes, followingRes, listingsRes] = await Promise.all(
+    [
       supabase
         .from("listings")
         .select("id", { count: "exact", head: true })
@@ -53,25 +49,19 @@ export async function getPublicProfile(
         .select("following_id", { count: "exact", head: true })
         .eq("follower_id", profile.id),
       supabase
-        .from("plant_library")
-        .select("id, species_name, photos, status")
-        .eq("user_id", profile.id)
-        .in("status", ["collection", "for_donation"])
-        .order("created_at", { ascending: false }),
-      supabase
         .from("listings")
         .select("id, species_name, photos, size, address_city")
         .eq("donor_id", profile.id)
         .eq("is_active", true)
         .order("created_at", { ascending: false }),
-    ]);
+    ],
+  );
 
   return {
     ...profile,
     listings_given: givenRes.count ?? 0,
     followers_count: followersRes.count ?? 0,
     following_count: followingRes.count ?? 0,
-    plants: plantsRes.data ?? [],
     listings: listingsRes.data ?? [],
   };
 }

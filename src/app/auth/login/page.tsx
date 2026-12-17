@@ -50,8 +50,7 @@ export default function LoginPage() {
     });
 
     if (error) {
-      const message = mapAuthError(error.message);
-      setServerError(message);
+      setServerError(mapAuthError(error.message));
       return;
     }
 
@@ -65,14 +64,16 @@ export default function LoginPage() {
         <h1 className="font-display text-2xl font-semibold text-neutral-900">
           {context.title}
         </h1>
-        <p className="mt-2 text-sm text-neutral-600">
-          {context.description}
-        </p>
+        <p className="mt-2 text-sm text-neutral-600">{context.description}</p>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
         {serverError && (
-          <div className="rounded-btn bg-error/10 px-4 py-3 text-sm text-error" role="alert">
+          <div
+            className="rounded-btn bg-error/10 px-4 py-3 text-sm text-error"
+            role="alert"
+            aria-live="polite"
+          >
             {serverError}
           </div>
         )}
@@ -80,12 +81,14 @@ export default function LoginPage() {
         <Input
           label="Email"
           type="email"
-          placeholder="vous@exemple.com"
+          placeholder="vous@exemple.com…"
           autoComplete="email"
+          spellCheck={false}
           error={errors.email?.message}
           {...register("email")}
         />
 
+        {/* Input component has a built-in password visibility toggle */}
         <Input
           label="Mot de passe"
           type="password"
@@ -95,23 +98,23 @@ export default function LoginPage() {
           {...register("password")}
         />
 
-        <div className="flex justify-end">
+        <div className="flex justify-end -mt-1">
           <Link
             href="/auth/reset"
-            className="text-sm text-primary hover:underline"
+            className="text-sm text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded"
           >
-            Mot de passe oublié ?
+            Mot de passe oublié&nbsp;?
           </Link>
         </div>
 
         <Button type="submit" loading={isSubmitting} className="mt-2 w-full">
-          <LogIn className="h-4 w-4" />
+          <LogIn className="h-4 w-4" aria-hidden="true" />
           Se connecter
         </Button>
       </form>
 
       <p className="mt-6 text-center text-sm text-neutral-600">
-        Pas encore de compte ?{" "}
+        Pas encore de compte&nbsp;?{" "}
         <Link
           href={buildSignupUrl(returnTo)}
           className="font-semibold text-primary hover:underline"
@@ -122,6 +125,8 @@ export default function LoginPage() {
     </Card>
   );
 }
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function getLoginContext(returnTo: string) {
   if (returnTo.startsWith("/donner")) {
@@ -150,6 +155,13 @@ function getLoginContext(returnTo: string) {
       title: "Ajouter une plante",
       description:
         "Connectez-vous pour enregistrer cette plante dans votre collection.",
+    };
+  }
+  if (returnTo.startsWith("/collection/")) {
+    return {
+      title: "Votre collection",
+      description:
+        "Connectez-vous pour accéder à votre collection de plantes.",
     };
   }
   if (returnTo.startsWith("/carte/")) {

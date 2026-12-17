@@ -138,7 +138,7 @@ export default function ProfilPage() {
           onClick={async () => {
             const supabase = createClient();
             await supabase.auth.signOut();
-            router.replace("/auth/login");
+            router.replace("/carte");
           }}
           className="flex w-full items-center gap-3.5 rounded-card bg-white px-4 py-3.5 shadow-card transition-colors hover:bg-neutral-100"
         >

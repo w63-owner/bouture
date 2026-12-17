@@ -6,27 +6,42 @@ import { motion, useAnimationControls } from "framer-motion";
 import { useEffect } from "react";
 import {
   MapPin,
-  BookOpen,
+  Leaf,
   PlusCircle,
   MessageCircle,
   User,
+  LogIn,
 } from "lucide-react";
 import { useUnreadCount } from "@/lib/hooks/use-unread-count";
 import { useCollectionAnimationStore } from "@/lib/stores/collection-animation-store";
+import { useAuthStore } from "@/lib/stores/auth-store";
 
-const NAV_ITEMS = [
+// ─── Nav items ───────────────────────────────────────────────────────────────
+
+const GUEST_ITEMS = [
   { href: "/carte", label: "Carte", icon: MapPin },
-  { href: "/collection", label: "Collection", icon: BookOpen },
+  { href: "/collection", label: "Plantes", icon: Leaf },
+  { href: "/donner", label: "Donner", icon: PlusCircle },
+  { href: "/auth/login", label: "Connexion", icon: LogIn },
+] as const;
+
+const AUTH_ITEMS = [
+  { href: "/carte", label: "Carte", icon: MapPin },
+  { href: "/collection", label: "Collection", icon: Leaf },
   { href: "/donner", label: "Donner", icon: PlusCircle },
   { href: "/messages", label: "Messages", icon: MessageCircle },
   { href: "/profil", label: "Profil", icon: User },
 ] as const;
+
+// ─── Component ───────────────────────────────────────────────────────────────
 
 export function BottomNav() {
   const pathname = usePathname();
   const unreadCount = useUnreadCount();
   const isBouncing = useCollectionAnimationStore((s) => s.isBouncing);
   const controls = useAnimationControls();
+  const user = useAuthStore((s) => s.user);
+  const loading = useAuthStore((s) => s.loading);
 
   useEffect(() => {
     if (isBouncing) {
@@ -43,6 +58,17 @@ export function BottomNav() {
       });
     }
   }, [isBouncing, controls]);
+
+  // Show a skeleton row while we resolve auth to prevent layout shift
+  if (loading) {
+    return (
+      <nav aria-label="Navigation principale" className="shrink-0 border-t border-neutral-300/50 bg-white/95 backdrop-blur-md safe-area-bottom">
+        <div className="flex items-stretch h-[56px]" aria-hidden="true" />
+      </nav>
+    );
+  }
+
+  const NAV_ITEMS = user ? AUTH_ITEMS : GUEST_ITEMS;
 
   return (
     <nav

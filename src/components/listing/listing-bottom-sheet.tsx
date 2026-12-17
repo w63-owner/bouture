@@ -20,7 +20,7 @@ import { startConversation } from "@/app/messages/actions";
 import { Lightbox } from "@/components/ui/lightbox";
 import { ExchangeProposalModal } from "./exchange-proposal-modal";
 import { createClient } from "@/lib/supabase/client";
-import { buildLoginUrl } from "@/lib/auth/redirect";
+import { AuthGate, type AuthGateAction } from "@/components/auth/auth-gate";
 
 const DISMISS_THRESHOLD = 100;
 
@@ -44,6 +44,8 @@ export function ListingBottomSheet() {
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [showExchangeModal, setShowExchangeModal] = useState(false);
+  const [authGateOpen, setAuthGateOpen] = useState(false);
+  const [authGateAction, setAuthGateAction] = useState<AuthGateAction>("contact");
 
   useEffect(() => {
     createClient()
@@ -74,10 +76,15 @@ export function ListingBottomSheet() {
     [clearSelection],
   );
 
+  const openAuthGate = useCallback((action: AuthGateAction) => {
+    setAuthGateAction(action);
+    setAuthGateOpen(true);
+  }, []);
+
   const handleContactClick = useCallback(() => {
     if (!selectedListing) return;
     if (!currentUserId) {
-      router.push(buildLoginUrl(`/carte/${selectedListing.id}`));
+      openAuthGate("contact");
       return;
     }
     startTransition(async () => {
@@ -95,7 +102,7 @@ export function ListingBottomSheet() {
         );
       }
     });
-  }, [selectedListing, currentUserId, router]);
+  }, [selectedListing, currentUserId, router, openAuthGate]);
 
   return (
     <AnimatePresence>
@@ -212,11 +219,15 @@ export function ListingBottomSheet() {
               {/* CTA(s) */}
               {!isOwner && (
                 <div className="flex flex-col gap-2">
-                  {showExchange && currentUserId && (
+                  {showExchange && (
                     <Button
                       variant="primary"
                       className="w-full"
-                      onClick={() => setShowExchangeModal(true)}
+                      onClick={() =>
+                        currentUserId
+                          ? setShowExchangeModal(true)
+                          : openAuthGate("exchange")
+                      }
                     >
                       <Repeat2 className="h-5 w-5" />
                       Proposer un échange
@@ -266,6 +277,15 @@ export function ListingBottomSheet() {
               />
             )}
           </AnimatePresence>
+
+          {/* Auth gate — shown instead of a hard redirect when the user
+              tries a protected action without being logged in. */}
+          <AuthGate
+            open={authGateOpen}
+            onClose={() => setAuthGateOpen(false)}
+            action={authGateAction}
+            returnTo={`/carte/${selectedListing.id}`}
+          />
         </>
       )}
     </AnimatePresence>

@@ -6,8 +6,8 @@ import {
   getPublicProfile,
   isFollowingServer,
 } from "@/lib/supabase/queries/public-profile";
-import { PublicPlantCard } from "@/components/profile/public-plant-card";
 import { FollowButton } from "@/components/profile/follow-button";
+import { GuestFollowButton } from "@/components/profile/guest-follow-button";
 import { StatsRow } from "@/components/profile/stats-row";
 
 function formatJoinDate(dateStr: string): string {
@@ -121,12 +121,7 @@ export default async function PublicProfilePage({
             initialIsFollowing={isFollowing}
           />
         ) : (
-          <Link
-            href="/auth/login"
-            className="inline-flex items-center gap-2 rounded-btn bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-btn transition-all hover:bg-accent-light active:scale-[0.97]"
-          >
-            Se connecter pour suivre
-          </Link>
+          <GuestFollowButton username={profile.username} />
         )}
       </div>
 
@@ -196,27 +191,8 @@ export default async function PublicProfilePage({
         </section>
       )}
 
-      {/* Plant library */}
-      {profile.plants.length > 0 && (
-        <section className="mt-8 px-5">
-          <h3 className="mb-4 text-base font-display font-semibold text-neutral-900">
-            Bibliothèque de plantes
-          </h3>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {profile.plants.map((plant) => (
-              <PublicPlantCard
-                key={plant.id}
-                speciesName={plant.species_name}
-                photo={plant.photos[0] ?? null}
-                status={plant.status}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
       {/* Empty state */}
-      {profile.listings.length === 0 && profile.plants.length === 0 && (
+      {profile.listings.length === 0 && (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-5 pt-16 text-center">
           <div className="flex h-20 w-20 items-center justify-center rounded-full bg-primary/10">
             <Sprout className="h-10 w-10 text-primary" />

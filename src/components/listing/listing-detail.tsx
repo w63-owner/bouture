@@ -26,7 +26,7 @@ import { startConversation } from "@/app/messages/actions";
 import { Lightbox } from "@/components/ui/lightbox";
 import { ExchangeProposalModal } from "./exchange-proposal-modal";
 import type { ListingSize, TransactionType } from "@/lib/types/listing";
-import { buildLoginUrl } from "@/lib/auth/redirect";
+import { AuthGate, type AuthGateAction } from "@/components/auth/auth-gate";
 
 interface ListingData {
   id: string;
@@ -57,6 +57,8 @@ export function ListingDetail({ listing, currentUserId }: ListingDetailProps) {
   const [showExchangeModal, setShowExchangeModal] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [authGateOpen, setAuthGateOpen] = useState(false);
+  const [authGateAction, setAuthGateAction] = useState<AuthGateAction>("contact");
 
   const txType = listing.transaction_type;
   const showContact = txType === "don_uniquement" || txType === "les_deux";
@@ -82,9 +84,14 @@ export function ListingDetail({ listing, currentUserId }: ListingDetailProps) {
     }
   }, [listing.id, listing.species_name]);
 
+  const openAuthGate = useCallback((action: AuthGateAction) => {
+    setAuthGateAction(action);
+    setAuthGateOpen(true);
+  }, []);
+
   const handleContact = useCallback(() => {
     if (!currentUserId) {
-      router.push(buildLoginUrl(`/carte/${listing.id}`));
+      openAuthGate("contact");
       return;
     }
     startTransition(async () => {
@@ -109,6 +116,7 @@ export function ListingDetail({ listing, currentUserId }: ListingDetailProps) {
     listing.species_name,
     listing.size,
     router,
+    openAuthGate,
   ]);
 
   const handleDelete = useCallback(() => {
@@ -265,11 +273,15 @@ export function ListingDetail({ listing, currentUserId }: ListingDetailProps) {
                 Contacter
               </Button>
             )}
-            {showExchange && currentUserId && (
+            {showExchange && (
               <Button
                 variant="primary"
                 className="flex-1"
-                onClick={() => setShowExchangeModal(true)}
+                onClick={() =>
+                  currentUserId
+                    ? setShowExchangeModal(true)
+                    : openAuthGate("exchange")
+                }
               >
                 <Repeat2 className="h-5 w-5" />
                 Proposer un échange
@@ -320,6 +332,14 @@ export function ListingDetail({ listing, currentUserId }: ListingDetailProps) {
           />
         )}
       </AnimatePresence>
+
+      {/* Auth gate — shown instead of a hard redirect for unauthenticated users */}
+      <AuthGate
+        open={authGateOpen}
+        onClose={() => setAuthGateOpen(false)}
+        action={authGateAction}
+        returnTo={`/carte/${listing.id}`}
+      />
     </div>
   );
 }
