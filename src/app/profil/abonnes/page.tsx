@@ -23,7 +23,10 @@ export default function AbonnesPage() {
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return;
+    if (!user) {
+      setLoading(false);
+      return;
+    }
 
     setCurrentUserId(user.id);
 

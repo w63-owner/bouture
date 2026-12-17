@@ -58,7 +58,10 @@ export default function DonnerPage() {
   useEffect(() => {
     const supabase = createClient();
     supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!user) return;
+      if (!user) {
+        setCollectionLoading(false);
+        return;
+      }
       setUserId(user.id);
       supabase
         .from("profiles")
