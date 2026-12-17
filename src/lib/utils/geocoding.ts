@@ -8,6 +8,47 @@ export interface GeocodingResult {
   context: string;
 }
 
+/** Filtre les segments de contexte inutiles (IANA timezone, codes pays seuls…) */
+function cleanContextSegment(text: string): boolean {
+  // Ex: "Europe/Paris", "America/New_York"
+  if (/^[A-Z][a-z]+\/[A-Z]/.test(text)) return false;
+  // Code ISO à 2 lettres seul (ex: "FR")
+  if (/^[A-Z]{2}$/.test(text)) return false;
+  return true;
+}
+
+/** Formate un label lisible à partir d'un résultat de géocodage */
+export function formatGeocodingLabel(result: GeocodingResult): string {
+  return result.placeName || result.text;
+}
+
+/** Reverse geocoding : retourne un label lisible à partir de coordonnées */
+export async function reverseGeocode(lat: number, lng: number): Promise<string | null> {
+  if (!MAPTILER_KEY) return null;
+  const url = `https://api.maptiler.com/geocoding/${lng},${lat}.json?key=${MAPTILER_KEY}&language=fr&limit=1`;
+
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+
+    const data = await res.json();
+    const feature = data.features?.[0];
+    if (!feature) return null;
+
+    // Préférer la ville (locality/place) du contexte
+    const context: { text: string }[] = feature.context ?? [];
+    const cleanContext = context.map((c) => c.text).filter(cleanContextSegment);
+
+    // Si le premier segment de contexte est dispo, l'utiliser (souvent la commune)
+    if (cleanContext.length > 0) return cleanContext[0];
+
+    // Fallback : nom du feature
+    return feature.text ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function geocodeSearch(
   query: string,
   signal?: AbortSignal,
@@ -38,7 +79,7 @@ export async function geocodeSearch(
       placeName: f.place_name.replace(/, [^,]+$/, ""),
       text: f.address ? `${f.address} ${f.text}` : f.text,
       center: f.center,
-      context: (f.context ?? []).map((c) => c.text).join(", "),
+      context: (f.context ?? []).map((c) => c.text).filter(cleanContextSegment).join(", "),
     }),
   );
 }

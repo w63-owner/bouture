@@ -108,26 +108,61 @@ body {
   box-shadow: 0 0 0 4px rgba(74, 103, 65, 0.2) !important;
 }
 
-/* Pin bounce-in animation */
-.bouture-pin {
-  animation: pin-bounce-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+/* Map marker motion */
+.bouture-pin > svg,
+.bouture-cluster > svg {
+  transition:
+    transform 140ms ease-out,
+    filter 140ms ease-out;
 }
 
-.bouture-cluster {
-  animation: cluster-pop-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+.bouture-pin:hover > svg,
+.bouture-cluster:hover > svg {
+  filter: brightness(1.08);
+  transform: scale(1.04);
 }
 
-@keyframes pin-bounce-in {
+.bouture-pin:active > svg,
+.bouture-cluster:active > svg {
+  transform: scale(0.97);
+}
+
+.bouture-pin:focus-visible,
+.bouture-cluster:focus-visible {
+  border-radius: 999px;
+  outline: 3px solid var(--color-accent-light);
+  outline-offset: 2px;
+}
+
+.bouture-pin circle,
+.bouture-cluster circle {
+  transition: fill 150ms ease-out;
+}
+
+.bouture-marker-enter > svg {
+  animation: marker-enter 220ms ease-out var(--marker-enter-delay, 0ms) both;
+}
+
+.bouture-marker-refresh > svg {
+  animation: marker-refresh 140ms ease-out both;
+}
+
+@keyframes marker-enter {
   0% {
-    scale: 0;
+    transform: scale(0.92);
     opacity: 0;
   }
-  60% {
-    scale: 1.15;
+  100% {
+    transform: scale(1);
     opacity: 1;
   }
+}
+
+@keyframes marker-refresh {
+  0% {
+    opacity: 0;
+  }
   100% {
-    scale: 1;
     opacity: 1;
   }
 }
@@ -152,18 +187,20 @@ body {
   }
 }
 
-@keyframes cluster-pop-in {
-  0% {
-    scale: 0;
-    opacity: 0;
+/* WCAG 2.3.3 / 2.4.4 — désactiver les animations décoratives */
+@media (prefers-reduced-motion: reduce) {
+  .bouture-marker-enter > svg,
+  .bouture-marker-refresh > svg {
+    animation: none;
   }
-  70% {
-    scale: 1.1;
-    opacity: 1;
-  }
-  100% {
-    scale: 1;
-    opacity: 1;
+  /* Neutraliser toutes les transitions Framer Motion hors composants essentiels */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

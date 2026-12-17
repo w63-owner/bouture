@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Gift,
-  Pencil,
   Trash2,
   Sprout,
   Loader2,
@@ -191,16 +190,7 @@ export default function PlantDetailPage({
           )}
 
           <div className="flex gap-3">
-            <Button
-              variant="outline"
-              className="flex-1"
-              onClick={() =>
-                toast.error("Bientôt disponible")
-              }
-            >
-              <Pencil className="h-4 w-4" />
-              Modifier
-            </Button>
+            {/* Bouton Modifier désactivé jusqu'à l'implémentation de la feature */}
             <Button
               variant="ghost"
               className="flex-1 text-error hover:bg-error/5"

@@ -35,7 +35,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
               border-[1.5px] border-neutral-300
               bg-neutral-100 px-4 py-3
               text-base text-neutral-900
-              placeholder:text-neutral-300
+              placeholder:text-neutral-500
               transition-colors duration-150
               focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20
               disabled:cursor-not-allowed disabled:opacity-50

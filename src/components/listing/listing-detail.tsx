@@ -26,6 +26,7 @@ import { startConversation } from "@/app/messages/actions";
 import { Lightbox } from "@/components/ui/lightbox";
 import { ExchangeProposalModal } from "./exchange-proposal-modal";
 import type { ListingSize, TransactionType } from "@/lib/types/listing";
+import { buildLoginUrl } from "@/lib/auth/redirect";
 
 interface ListingData {
   id: string;
@@ -82,6 +83,10 @@ export function ListingDetail({ listing, currentUserId }: ListingDetailProps) {
   }, [listing.id, listing.species_name]);
 
   const handleContact = useCallback(() => {
+    if (!currentUserId) {
+      router.push(buildLoginUrl(`/carte/${listing.id}`));
+      return;
+    }
     startTransition(async () => {
       try {
         const conversationId = await startConversation(
@@ -97,7 +102,14 @@ export function ListingDetail({ listing, currentUserId }: ListingDetailProps) {
         );
       }
     });
-  }, [listing.donor_id, listing.id, listing.species_name, listing.size, router]);
+  }, [
+    currentUserId,
+    listing.donor_id,
+    listing.id,
+    listing.species_name,
+    listing.size,
+    router,
+  ]);
 
   const handleDelete = useCallback(() => {
     startTransition(async () => {

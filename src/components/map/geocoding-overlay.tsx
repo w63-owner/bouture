@@ -10,6 +10,16 @@ import {
   type GeocodingResult,
   type RecentSearch,
 } from "@/lib/utils/geocoding";
+
+// Suggestions initiales quand le champ est vide et sans historique
+const POPULAR_CITIES: RecentSearch[] = [
+  { label: "Paris", center: [2.3522, 48.8566] },
+  { label: "Lyon", center: [4.8357, 45.7640] },
+  { label: "Marseille", center: [5.3698, 43.2965] },
+  { label: "Bordeaux", center: [-0.5792, 44.8378] },
+  { label: "Nantes", center: [-1.5534, 47.2184] },
+  { label: "Toulouse", center: [1.4442, 43.6047] },
+];
 import { useMapStore } from "@/lib/stores/map-store";
 
 const DEBOUNCE_MS = 300;
@@ -91,6 +101,7 @@ export function GeocodingOverlay({ open, onClose }: GeocodingOverlayProps) {
   );
 
   const showRecent = query.trim() === "" && recentSearches.length > 0;
+  const showPopular = query.trim() === "" && recentSearches.length === 0;
 
   return (
     <AnimatePresence>
@@ -191,9 +202,33 @@ export function GeocodingOverlay({ open, onClose }: GeocodingOverlayProps) {
                         onClick={() => selectResult(s.label, s.center)}
                         className="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-neutral-100 active:bg-neutral-100"
                       >
-                        <Clock className="h-4 w-4 shrink-0 text-neutral-600" />
+                        <Clock className="h-4 w-4 shrink-0 text-neutral-600" aria-hidden="true" />
                         <span className="text-sm text-neutral-900 truncate">
                           {s.label}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {showPopular && (
+              <div>
+                <p className="px-5 pt-4 pb-2 text-xs font-semibold uppercase tracking-wider text-neutral-600">
+                  Villes populaires
+                </p>
+                <ul>
+                  {POPULAR_CITIES.map((city) => (
+                    <li key={city.label}>
+                      <button
+                        type="button"
+                        onClick={() => selectResult(city.label, city.center)}
+                        className="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-neutral-100 active:bg-neutral-100"
+                      >
+                        <MapPin className="h-4 w-4 shrink-0 text-primary/60" aria-hidden="true" />
+                        <span className="text-sm text-neutral-900 truncate">
+                          {city.label}
                         </span>
                       </button>
                     </li>

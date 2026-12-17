@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getUserConversations } from "@/lib/supabase/queries/conversations";
 import { ConversationRow } from "@/components/chat/conversation-row";
 import { EmptyConversations } from "@/components/chat/empty-conversations";
+import { buildLoginUrl } from "@/lib/auth/redirect";
 
 export const metadata = {
   title: "Messages — bouture.app",
@@ -14,7 +15,7 @@ export default async function MessagesPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/auth/login");
+  if (!user) redirect(buildLoginUrl("/messages"));
 
   const conversations = await getUserConversations();
 

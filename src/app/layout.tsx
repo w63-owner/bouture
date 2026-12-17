@@ -39,7 +39,7 @@ export const viewport: Viewport = {
   themeColor: "#4A6741",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
+  // maximumScale supprimé — WCAG 1.4.4 : le zoom navigateur/pinch doit rester libre
   viewportFit: "cover",
 };
 

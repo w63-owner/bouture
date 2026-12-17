@@ -6,6 +6,7 @@ import {
   getConversationMessages,
 } from "@/lib/supabase/queries/conversations";
 import { ChatView } from "@/components/chat/chat-view";
+import { buildLoginUrl } from "@/lib/auth/redirect";
 
 export async function generateMetadata({
   params,
@@ -26,14 +27,14 @@ export default async function ChatPage({
 }: {
   params: Promise<{ conversationId: string }>;
 }) {
+  const { conversationId } = await params;
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/auth/login");
+  if (!user) redirect(buildLoginUrl(`/messages/${conversationId}`));
 
-  const { conversationId } = await params;
   const data = await getConversationWithDetails(conversationId);
   if (!data) notFound();
 

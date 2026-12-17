@@ -100,7 +100,9 @@ function AjouterPlanteContent() {
       });
 
       toast.success("Plante ajoutée à votre collection !");
-      router.push("/collection");
+      // Honorer le paramètre ?redirect (ex: /donner) ou retourner à /collection
+      const redirect = searchParams.get("redirect");
+      router.push(redirect ? decodeURIComponent(redirect) : "/collection");
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Erreur lors de l'ajout",
@@ -193,7 +195,7 @@ function AjouterPlanteContent() {
                 rows={3}
                 maxLength={NOTES_MAX}
                 placeholder="Origine, date de bouturage, conseils…"
-                className="w-full resize-none rounded-input border-[1.5px] border-neutral-300 bg-neutral-100 px-4 py-3 text-base text-neutral-900 placeholder:text-neutral-300 transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
+                className="w-full resize-none rounded-input border-[1.5px] border-neutral-300 bg-neutral-100 px-4 py-3 text-base text-neutral-900 placeholder:text-neutral-500 transition-colors duration-150 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
               />
             )}
           />

@@ -45,17 +45,27 @@ export function BottomNav() {
   }, [isBouncing, controls]);
 
   return (
-    <nav className="shrink-0 border-t border-neutral-300/50 bg-white/95 backdrop-blur-md safe-area-bottom">
+    <nav
+      aria-label="Navigation principale"
+      className="shrink-0 border-t border-neutral-300/50 bg-white/95 backdrop-blur-md safe-area-bottom"
+    >
       <div className="flex items-stretch">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const isActive =
             pathname === href || pathname.startsWith(href + "/");
           const isCollection = href === "/collection";
+          const isMessages = href === "/messages";
 
           return (
             <Link
               key={href}
               href={href}
+              aria-current={isActive ? "page" : undefined}
+              aria-label={
+                isMessages && unreadCount > 0
+                  ? `Messages, ${unreadCount > 99 ? "99+" : unreadCount} non lu${unreadCount > 1 ? "s" : ""}`
+                  : label
+              }
               className={`flex flex-1 flex-col items-center gap-0.5 py-2 pt-2.5 transition-colors ${
                 isActive
                   ? "text-primary"
@@ -68,21 +78,29 @@ export function BottomNav() {
                     <Icon
                       className="h-6 w-6"
                       strokeWidth={isActive ? 2.2 : 1.8}
+                      aria-hidden="true"
                     />
                   </motion.div>
                 ) : (
                   <Icon
                     className="h-6 w-6"
                     strokeWidth={isActive ? 2.2 : 1.8}
+                    aria-hidden="true"
                   />
                 )}
-                {href === "/messages" && unreadCount > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold leading-none text-white">
+                {isMessages && unreadCount > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold leading-none text-white"
+                  >
                     {unreadCount > 99 ? "99+" : unreadCount}
                   </span>
                 )}
               </div>
-              <span className="text-[10px] font-medium leading-tight min-[361px]:text-[11px]">
+              <span
+                aria-hidden="true"
+                className="text-[10px] font-medium leading-tight min-[361px]:text-[11px]"
+              >
                 {label}
               </span>
             </Link>

@@ -212,7 +212,7 @@ export default function DonnerPage() {
 
   const onPreview = (data: ListingFormData) => {
     if (data.photos.length === 0 && plantPhotoUrls.length === 0) {
-      toast.error("Ajoute au moins 1 photo");
+      toast.error("Ajoutez au moins 1 photo");
       return;
     }
     setPendingData(data);
@@ -260,7 +260,7 @@ export default function DonnerPage() {
         }
 
         if (!selectedPlantId && plantLibraryId) {
-          toast.success("Plante ajoutée à votre Collection !");
+          toast.success("Plante ajoutée à votre collection !");
         }
         toast.success("Votre bouture est en ligne !");
         router.push(`/carte?highlight=${result.id}`);
@@ -299,11 +299,11 @@ export default function DonnerPage() {
           </div>
           <div>
             <p className="text-lg font-display font-semibold text-neutral-900">
-              Votre Collection est vide
+              Votre collection est vide
             </p>
             <p className="mt-1.5 text-sm leading-relaxed text-neutral-600">
               Pour proposer une bouture en don, ajoutez d&apos;abord une plante
-              à votre Collection.
+              à votre collection.
             </p>
           </div>
           <Button
@@ -312,7 +312,7 @@ export default function DonnerPage() {
             onClick={() => router.push("/collection/ajouter?redirect=/donner")}
           >
             <Sprout className="h-4 w-4" />
-            Ajouter une plante à ma Collection
+            Ajouter une plante à ma collection
           </Button>
         </div>
       </div>

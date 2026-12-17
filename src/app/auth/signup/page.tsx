@@ -5,12 +5,14 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { UserPlus, Mail, ArrowLeft } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
+import { buildLoginUrl, sanitizeReturnTo } from "@/lib/auth/redirect";
 
 const signupSchema = z
   .object({
@@ -30,6 +32,8 @@ const signupSchema = z
 type SignupFormData = z.infer<typeof signupSchema>;
 
 export default function SignupPage() {
+  const searchParams = useSearchParams();
+  const returnTo = sanitizeReturnTo(searchParams.get("returnTo"));
   const [serverError, setServerError] = useState<string | null>(null);
   const [emailSent, setEmailSent] = useState(false);
   const [sentEmail, setSentEmail] = useState("");
@@ -40,6 +44,7 @@ export default function SignupPage() {
     formState: { errors, isSubmitting },
   } = useForm<SignupFormData>({
     resolver: zodResolver(signupSchema),
+    mode: "onBlur", // Valider chaque champ à la perte de focus (WCAG 3.3.1)
   });
 
   async function onSubmit(data: SignupFormData) {
@@ -50,7 +55,7 @@ export default function SignupPage() {
       email: data.email,
       password: data.password,
       options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(returnTo)}`,
       },
     });
 
@@ -84,7 +89,7 @@ export default function SignupPage() {
             Vous ne trouvez pas l&apos;email ? Vérifiez vos spams.
           </p>
           <Link
-            href="/auth/login"
+            href={buildLoginUrl(returnTo)}
             className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -149,7 +154,10 @@ export default function SignupPage() {
 
       <p className="mt-6 text-center text-sm text-neutral-600">
         Déjà un compte ?{" "}
-        <Link href="/auth/login" className="font-semibold text-primary hover:underline">
+        <Link
+          href={buildLoginUrl(returnTo)}
+          className="font-semibold text-primary hover:underline"
+        >
           Se connecter
         </Link>
       </p>

@@ -1,15 +1,17 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Sprout, ArrowRight, Camera, MapPin, Loader2, Check, X } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
 import { compressAvatar } from "@/lib/utils/image-compression";
+import { reverseGeocode } from "@/lib/utils/geocoding";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
+import { buildLoginUrl, sanitizeReturnTo } from "@/lib/auth/redirect";
 
 type Step = 1 | 2 | 3;
 
@@ -17,6 +19,8 @@ type UsernameStatus = "idle" | "checking" | "available" | "taken" | "invalid";
 
 export default function OnboardingPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const returnTo = sanitizeReturnTo(searchParams.get("next"));
   const supabase = createClient();
 
   const [step, setStep] = useState<Step>(1);
@@ -106,14 +110,20 @@ export default function OnboardingPage() {
 
     setGeoStatus("loading");
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setCoords({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        });
+      async (position) => {
+        const { latitude: lat, longitude: lng } = position.coords;
+        setCoords({ lat, lng });
         setGeoStatus("done");
+
         if (!city) {
-          setCity(`${position.coords.latitude.toFixed(4)}, ${position.coords.longitude.toFixed(4)}`);
+          // Reverse geocode pour afficher un nom lisible au lieu de coordonnées brutes
+          const label = await reverseGeocode(lat, lng);
+          if (label) {
+            setCity(label);
+          } else {
+            // Fallback si le reverse geocoding échoue
+            setCity(`${lat.toFixed(4)}, ${lng.toFixed(4)}`);
+          }
         }
       },
       () => {
@@ -140,7 +150,7 @@ export default function OnboardingPage() {
       } = await supabase.auth.getUser();
       if (!user) {
         toast.error("Session expirée. Veuillez vous reconnecter.");
-        router.push("/auth/login");
+        router.push(buildLoginUrl(returnTo));
         return;
       }
 
@@ -196,7 +206,7 @@ export default function OnboardingPage() {
       }
 
       toast.success("Bienvenue sur bouture ! 🌱");
-      router.push("/carte");
+      router.push(returnTo);
       router.refresh();
     } catch {
       toast.error("Une erreur inattendue est survenue.");
@@ -208,10 +218,18 @@ export default function OnboardingPage() {
   return (
     <Card className="overflow-hidden">
       {/* Step indicator */}
-      <div className="mb-6 flex items-center justify-center gap-2">
-        {[1, 2, 3].map((s) => (
+      <div
+        className="mb-6 flex items-center justify-center gap-2"
+        role="progressbar"
+        aria-valuemin={1}
+        aria-valuemax={3}
+        aria-valuenow={step}
+        aria-label={`Étape ${step} sur 3`}
+      >
+        {([1, 2, 3] as Step[]).map((s) => (
           <div
             key={s}
+            aria-hidden="true"
             className={`h-2 rounded-full transition-all duration-300 ${
               s === step
                 ? "w-8 bg-primary"

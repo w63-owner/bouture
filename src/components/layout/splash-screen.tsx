@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const SPLASH_DURATION_MS = 3800;
@@ -8,27 +8,67 @@ const STORAGE_KEY = "bouture-splash";
 
 export function SplashScreen() {
   const [show, setShow] = useState(true);
-  const dismiss = useCallback(() => setShow(false), []);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const skipBtnRef = useRef<HTMLButtonElement>(null);
+
+  const dismiss = useCallback(() => {
+    setShow(false);
+    // Restaure le focus vers le contenu principal après fermeture
+    requestAnimationFrame(() => {
+      const main = document.getElementById("main-content");
+      main?.focus();
+    });
+  }, []);
 
   useEffect(() => {
+    // Détecter prefers-reduced-motion
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReducedMotion(mq.matches);
+    const handler = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener("change", handler);
+
+    // Vérifier si le splash a déjà été affiché
     try {
       if (sessionStorage.getItem(STORAGE_KEY)) {
         setShow(false);
-        return;
+        return () => mq.removeEventListener("change", handler);
       }
       sessionStorage.setItem(STORAGE_KEY, "1");
     } catch {
       /* storage unavailable */
     }
+
+    // Si reduced-motion : fermer immédiatement sans animation
+    if (mq.matches) {
+      dismiss();
+      return () => mq.removeEventListener("change", handler);
+    }
+
     const t = setTimeout(dismiss, SPLASH_DURATION_MS);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      mq.removeEventListener("change", handler);
+    };
   }, [dismiss]);
+
+  // Focus le bouton Passer dès que le splash s'affiche
+  useEffect(() => {
+    if (show) {
+      const t = setTimeout(() => skipBtnRef.current?.focus(), 100);
+      return () => clearTimeout(t);
+    }
+  }, [show]);
+
+  if (reducedMotion) return null;
 
   return (
     <AnimatePresence>
       {show && (
         <motion.div
           key="splash"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Chargement de Bouture"
           className="fixed inset-0 z-[9999] flex flex-col items-center justify-center select-none cursor-pointer"
           style={{ backgroundColor: "var(--color-secondary, #F5F0E8)" }}
           exit={{ opacity: 0, scale: 1.03 }}
@@ -66,6 +106,25 @@ export function SplashScreen() {
             <br />
             de plantes entre voisins
           </motion.p>
+
+          {/* Bouton Passer — visible au focus et toujours accessible */}
+          <button
+            ref={skipBtnRef}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              dismiss();
+            }}
+            className="mt-10 rounded-btn px-5 py-2.5 text-sm font-semibold opacity-0 focus:opacity-100 hover:opacity-100 transition-opacity"
+            style={{
+              color: "var(--color-primary, #4A6741)",
+              border: "1.5px solid var(--color-primary, #4A6741)",
+              background: "transparent",
+            }}
+            aria-label="Passer l'écran d'introduction"
+          >
+            Passer
+          </button>
         </motion.div>
       )}
     </AnimatePresence>

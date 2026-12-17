@@ -20,6 +20,7 @@ import { startConversation } from "@/app/messages/actions";
 import { Lightbox } from "@/components/ui/lightbox";
 import { ExchangeProposalModal } from "./exchange-proposal-modal";
 import { createClient } from "@/lib/supabase/client";
+import { buildLoginUrl } from "@/lib/auth/redirect";
 
 const DISMISS_THRESHOLD = 100;
 
@@ -41,12 +42,14 @@ export function ListingBottomSheet() {
   const [isPending, startTransition] = useTransition();
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [showExchangeModal, setShowExchangeModal] = useState(false);
 
   useEffect(() => {
     createClient()
       .auth.getUser()
-      .then(({ data: { user } }) => setCurrentUserId(user?.id ?? null));
+      .then(({ data: { user } }) => setCurrentUserId(user?.id ?? null))
+      .finally(() => setAuthLoading(false));
   }, []);
 
   useEffect(() => {
@@ -73,6 +76,10 @@ export function ListingBottomSheet() {
 
   const handleContactClick = useCallback(() => {
     if (!selectedListing) return;
+    if (!currentUserId) {
+      router.push(buildLoginUrl(`/carte/${selectedListing.id}`));
+      return;
+    }
     startTransition(async () => {
       try {
         const conversationId = await startConversation(
@@ -88,7 +95,7 @@ export function ListingBottomSheet() {
         );
       }
     });
-  }, [selectedListing, router]);
+  }, [selectedListing, currentUserId, router]);
 
   return (
     <AnimatePresence>
@@ -219,7 +226,8 @@ export function ListingBottomSheet() {
                     <Button
                       variant={showExchange ? "outline" : "primary"}
                       className="w-full"
-                      loading={isPending}
+                      loading={isPending || authLoading}
+                      disabled={authLoading}
                       onClick={handleContactClick}
                     >
                       <MessageCircle className="h-5 w-5" />

@@ -13,6 +13,7 @@ export function useListingsInBounds() {
   const filters = useMapStore((s) => s.filters);
   const setListings = useMapStore((s) => s.setListings);
   const setIsLoadingListings = useMapStore((s) => s.setIsLoadingListings);
+  const setListingsError = useMapStore((s) => s.setListingsError);
 
   const resolvedFilters: ListingFilters = useMemo(() => {
     if (!filters.radiusKm) return filters;
@@ -32,20 +33,28 @@ export function useListingsInBounds() {
       abortRef.current = new AbortController();
 
       setIsLoadingListings(true);
+      setListingsError(null);
       try {
         const data = await getListingsInBounds(b, resolvedFilters);
         if (!abortRef.current.signal.aborted) {
           setListings(data);
         }
-      } catch {
-        // aborted or real error — ignore aborted
+      } catch (err) {
+        // Ignorer les AbortError (navigation / debounce)
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        // Propager les vraies erreurs réseau/Supabase
+        if (!abortRef.current?.signal.aborted) {
+          setListingsError(
+            "Impossible de charger les boutures. Vérifiez votre connexion.",
+          );
+        }
       } finally {
         if (!abortRef.current?.signal.aborted) {
           setIsLoadingListings(false);
         }
       }
     },
-    [resolvedFilters, setListings, setIsLoadingListings],
+    [resolvedFilters, setListings, setIsLoadingListings, setListingsError],
   );
 
   useEffect(() => {

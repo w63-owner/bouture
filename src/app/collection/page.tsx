@@ -258,8 +258,18 @@ export default function CollectionPage() {
                   ? "Ajoutez des plantes à votre collection pour les voir ici."
                   : activeTab === "missing"
                     ? "Félicitations, votre collection est complète."
-                    : "Les espèces apparaîtront ici une fois ajoutées à la base."}
+                    : "Découvrez les espèces de la communauté Bouture et ajoutez-les à votre collection."}
             </p>
+            {!debouncedSearch && activeTab === "all" && (
+              <button
+                type="button"
+                onClick={() => router.push("/collection/ajouter")}
+                className="mt-4 inline-flex items-center gap-2 rounded-btn bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-btn transition-opacity hover:opacity-90"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Ajouter une plante
+              </button>
+            )}
           </div>
         </div>
       ) : (

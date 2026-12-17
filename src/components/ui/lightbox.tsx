@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import {
   motion,
   useMotionValue,
@@ -8,7 +8,7 @@ import {
   animate,
   type PanInfo,
 } from "framer-motion";
-import { X } from "lucide-react";
+import { X, ChevronLeft, ChevronRight } from "lucide-react";
 
 interface LightboxProps {
   images: string[];
@@ -28,6 +28,7 @@ export function Lightbox({
   onClose,
 }: LightboxProps) {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -41,6 +42,29 @@ export function Lightbox({
   const goToPrev = useCallback(() => {
     setCurrentIndex((i) => Math.max(i - 1, 0));
   }, []);
+
+  // Focus initial sur le bouton fermer + piège de focus Escape
+  useEffect(() => {
+    const prevFocus = document.activeElement as HTMLElement | null;
+    // Petit délai pour laisser l'animation démarrer
+    const t = setTimeout(() => closeButtonRef.current?.focus(), 50);
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+      if (e.key === "ArrowRight") goToNext();
+      if (e.key === "ArrowLeft") goToPrev();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("keydown", handleKeyDown);
+      prevFocus?.focus();
+    };
+  }, [onClose, goToNext, goToPrev]);
 
   const handleDragEnd = useCallback(
     (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
@@ -70,7 +94,12 @@ export function Lightbox({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Galerie photo — image ${currentIndex + 1} sur ${images.length}`}
+      className="fixed inset-0 z-50 flex items-center justify-center"
+    >
       {/* Backdrop: outer layer handles mount/exit fade */}
       <motion.div
         className="absolute inset-0"
@@ -95,18 +124,41 @@ export function Lightbox({
         exit={{ opacity: 0 }}
         transition={{ duration: 0.2, delay: 0.1 }}
       >
-        <span className="text-white/80 text-sm font-medium">
+        <span className="text-white/80 text-sm font-medium" aria-live="polite" aria-atomic="true">
           {currentIndex + 1}/{images.length}
         </span>
         <button
+          ref={closeButtonRef}
           type="button"
           onClick={onClose}
           className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white/80 hover:text-white backdrop-blur-sm transition-colors"
-          aria-label="Fermer"
+          aria-label="Fermer la galerie"
         >
-          <X className="h-5 w-5" />
+          <X className="h-5 w-5" aria-hidden="true" />
         </button>
       </motion.div>
+
+      {/* Navigation précédent/suivant pour clavier */}
+      {currentIndex > 0 && (
+        <button
+          type="button"
+          onClick={goToPrev}
+          aria-label="Photo précédente"
+          className="absolute left-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white/80 hover:text-white backdrop-blur-sm transition-colors"
+        >
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+        </button>
+      )}
+      {currentIndex < images.length - 1 && (
+        <button
+          type="button"
+          onClick={goToNext}
+          aria-label="Photo suivante"
+          className="absolute right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white/80 hover:text-white backdrop-blur-sm transition-colors"
+        >
+          <ChevronRight className="h-5 w-5" aria-hidden="true" />
+        </button>
+      )}
 
       {/* Pagination dots */}
       {images.length > 1 && (

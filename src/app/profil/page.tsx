@@ -23,11 +23,12 @@ import {
 import { ProfileHeader } from "@/components/profile/profile-header";
 import { StatsRow } from "@/components/profile/stats-row";
 import { EditProfileSheet } from "@/components/profile/edit-profile-sheet";
+import { buildLoginUrl } from "@/lib/auth/redirect";
 
 const NAV_ITEMS = [
   { href: "/profil/annonces", label: "Mes annonces", icon: Megaphone },
   { href: "/profil/adresse", label: "Adresse", icon: MapPin },
-  { href: "/collection", label: "Ma Collection", icon: Sprout },
+  { href: "/collection", label: "Collection", icon: Sprout },
   { href: "/profil/abonnes", label: "Abonnés", icon: Users },
   { href: "/profil/abonnements", label: "Abonnements", icon: UserCheck },
   { href: "/profil/parametres", label: "Paramètres", icon: Settings },
@@ -62,7 +63,7 @@ export default function ProfilPage() {
     const supabase = createClient();
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (!user) {
-        router.replace("/auth/login");
+        router.replace(buildLoginUrl("/profil"));
         return;
       }
       setUserId(user.id);

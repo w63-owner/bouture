@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { sanitizeReturnTo } from "@/lib/auth/redirect";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -33,15 +34,24 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
-  const protectedRoutes = ["/donner", "/messages", "/profil"];
+  const protectedRoutes = [
+    "/donner",
+    "/messages",
+    "/profil",
+    "/collection/ajouter",
+  ];
   const isProtected = protectedRoutes.some(
     (route) => pathname === route || pathname.startsWith(route + "/"),
   );
 
   if (isProtected && !user) {
     const url = request.nextUrl.clone();
+    const returnTo = sanitizeReturnTo(
+      `${pathname}${request.nextUrl.search}`,
+    );
     url.pathname = "/auth/login";
-    url.searchParams.set("returnTo", pathname);
+    url.search = "";
+    url.searchParams.set("returnTo", returnTo);
     return NextResponse.redirect(url);
   }
 

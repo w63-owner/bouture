@@ -15,6 +15,7 @@ interface MapState {
   };
   listings: ListingInBounds[];
   isLoadingListings: boolean;
+  listingsError: string | null;
   selectedListingId: string | null;
   selectedListing: ListingInBounds | null;
   filters: ListingFilters;
@@ -26,6 +27,7 @@ interface MapState {
   setBounds: (bounds: MapBounds) => void;
   setListings: (listings: ListingInBounds[]) => void;
   setIsLoadingListings: (loading: boolean) => void;
+  setListingsError: (error: string | null) => void;
   setSelectedListingId: (id: string | null) => void;
   setSelectedListing: (listing: ListingInBounds | null) => void;
   clearSelection: () => void;
@@ -47,6 +49,7 @@ export const useMapStore = create<MapState>((set, get) => ({
   },
   listings: [],
   isLoadingListings: false,
+  listingsError: null,
   selectedListingId: null,
   selectedListing: null,
   filters: {},
@@ -66,6 +69,7 @@ export const useMapStore = create<MapState>((set, get) => ({
 
   setListings: (listings) => set({ listings }),
   setIsLoadingListings: (isLoadingListings) => set({ isLoadingListings }),
+  setListingsError: (listingsError) => set({ listingsError }),
   setSelectedListingId: (selectedListingId) => set({ selectedListingId }),
   setSelectedListing: (selectedListing) => set({ selectedListing }),
   clearSelection: () =>
