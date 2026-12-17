@@ -5,6 +5,7 @@ import { X, LogIn, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { buildLoginUrl, buildSignupUrl } from "@/lib/auth/redirect";
+import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 
 // ─── Action types ────────────────────────────────────────────────────────────
 
@@ -135,6 +136,16 @@ export function AuthGate({
 
             {/* CTAs */}
             <div className="flex w-full flex-col gap-3 mt-1">
+              {/* Google — fastest path */}
+              <GoogleAuthButton returnTo={returnTo} label="Continuer avec Google" size="lg" />
+
+              {/* Divider */}
+              <div className="relative flex items-center gap-3">
+                <div className="flex-1 border-t border-neutral-200" />
+                <span className="text-xs text-neutral-400">ou par email</span>
+                <div className="flex-1 border-t border-neutral-200" />
+              </div>
+
               <Button variant="primary" size="lg" className="w-full" asChild>
                 <Link href={buildLoginUrl(returnTo)} onClick={onClose}>
                   <LogIn className="h-4 w-4" aria-hidden="true" />

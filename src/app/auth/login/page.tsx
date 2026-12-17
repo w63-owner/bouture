@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { buildSignupUrl, sanitizeReturnTo } from "@/lib/auth/redirect";
+import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 
 const loginSchema = z.object({
   email: z.string().min(1, "L'email est requis").email("Email invalide"),
@@ -65,6 +66,16 @@ export default function LoginPage() {
           {context.title}
         </h1>
         <p className="mt-2 text-sm text-neutral-600">{context.description}</p>
+      </div>
+
+      {/* Google OAuth */}
+      <GoogleAuthButton returnTo={returnTo} label="Continuer avec Google" size="default" />
+
+      {/* Divider */}
+      <div className="relative my-5 flex items-center gap-3">
+        <div className="flex-1 border-t border-neutral-200" />
+        <span className="text-xs text-neutral-400">ou</span>
+        <div className="flex-1 border-t border-neutral-200" />
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">

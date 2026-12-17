@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { buildLoginUrl, sanitizeReturnTo } from "@/lib/auth/redirect";
+import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 
 const signupSchema = z
   .object({
@@ -123,6 +124,16 @@ export default function SignupPage() {
         <p className="mt-2 text-sm text-neutral-600">
           Rejoignez la communauté et partagez vos boutures
         </p>
+      </div>
+
+      {/* Google OAuth */}
+      <GoogleAuthButton returnTo={returnTo} label="Continuer avec Google" size="default" />
+
+      {/* Divider */}
+      <div className="relative my-5 flex items-center gap-3">
+        <div className="flex-1 border-t border-neutral-200" />
+        <span className="text-xs text-neutral-400">ou</span>
+        <div className="flex-1 border-t border-neutral-200" />
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
