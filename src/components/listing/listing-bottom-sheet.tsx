@@ -35,9 +35,9 @@ const DISMISS_THRESHOLD = 120;
 const FAST_SWIPE_VELOCITY = 700;
 
 const sheetVariants = {
-  hidden: { y: "100%" },
-  compact: { y: "30%" },
-  expanded: { y: 0 },
+  hidden: { y: "100%", height: "60dvh" },
+  compact: { y: 0, height: "60dvh" },
+  expanded: { y: 0, height: "85dvh" },
 };
 
 const springTransition = {
@@ -330,6 +330,7 @@ export function ListingBottomSheet() {
               <PhotoCarousel
                 photos={selectedListing.photos}
                 alt={selectedListing.species_name}
+                aspectRatio="16/9"
                 className="rounded-none"
                 layoutIdPrefix={`listing-photo-${selectedListing.id}`}
                 onPhotoClick={(index) => setLightboxIndex(index)}
