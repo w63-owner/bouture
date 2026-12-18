@@ -13,14 +13,6 @@ ALTER TYPE message_type ADD VALUE IF NOT EXISTS 'exchange_proposal';
 
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS metadata JSONB;
 
--- ============================================================================
--- 3. Update CHECK constraint to allow exchange_proposal type
--- ============================================================================
-
-ALTER TABLE messages DROP CONSTRAINT content_or_image;
-
-ALTER TABLE messages ADD CONSTRAINT content_or_image CHECK (
-  (type = 'text' AND content IS NOT NULL AND LENGTH(content) > 0)
-  OR (type = 'image' AND image_url IS NOT NULL)
-  OR (type = 'exchange_proposal' AND metadata IS NOT NULL)
-);
+-- NOTE: The content_or_image CHECK constraint is updated in the next migration
+-- (20260327200000) because ALTER TYPE ADD VALUE cannot be used in the same
+-- transaction as a CHECK constraint referencing the new enum value.

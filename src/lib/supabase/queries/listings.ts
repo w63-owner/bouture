@@ -12,12 +12,12 @@ export async function getListingsInBounds(
     south: bounds.south,
     east: bounds.east,
     west: bounds.west,
-    filter_species: filters?.species ?? null,
-    filter_sizes: filters?.sizes ?? null,
-    filter_radius_km: filters?.radiusKm ?? null,
-    center_lat: filters?.centerLat ?? null,
-    center_lng: filters?.centerLng ?? null,
-    p_species_id: filters?.speciesId ?? null,
+    filter_species: filters?.species ?? undefined,
+    filter_sizes: filters?.sizes ?? undefined,
+    filter_radius_km: filters?.radiusKm ?? undefined,
+    center_lat: filters?.centerLat ?? undefined,
+    center_lng: filters?.centerLng ?? undefined,
+    p_species_id: filters?.speciesId ?? undefined,
   });
 
   if (error) {
@@ -28,7 +28,7 @@ export async function getListingsInBounds(
   return (data ?? []) as ListingInBounds[];
 }
 
-export async function getListingById(id: string) {
+export async function getListingById(id: string): Promise<ListingInBounds> {
   const supabase = createClient();
 
   const { data, error } = await supabase
@@ -44,6 +44,7 @@ export async function getListingById(id: string) {
     `,
     )
     .eq("id", id)
+    .eq("is_active", true)
     .single();
 
   if (error) {
@@ -51,7 +52,25 @@ export async function getListingById(id: string) {
     throw error;
   }
 
-  return data;
+  const profile = Array.isArray(data.profiles)
+    ? data.profiles[0]
+    : data.profiles;
+
+  return {
+    id: data.id,
+    donor_id: data.donor_id,
+    species_name: data.species_name,
+    size: data.size,
+    description: data.description,
+    photos: data.photos,
+    lat: 0,
+    lng: 0,
+    address_city: data.address_city,
+    donor_username: profile?.username ?? "Membre",
+    donor_avatar: profile?.avatar_url ?? null,
+    created_at: data.created_at,
+    transaction_type: data.transaction_type,
+  } as ListingInBounds;
 }
 
 export async function getListingForEdit(listingId: string, userId: string) {

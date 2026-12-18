@@ -9,7 +9,16 @@ import {
   useTransform,
   type PanInfo,
 } from "framer-motion";
-import { ArrowLeft, Check, Loader2, Repeat2, Sprout } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  Repeat2,
+  Sprout,
+  MessageSquare,
+  Plus,
+  ChevronDown,
+  ChevronUp,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { getUserActiveListings } from "@/lib/supabase/queries/transactions";
@@ -55,6 +64,8 @@ export function ExchangeProposalModal({
   const [userListings, setUserListings] = useState<ListingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const [showNote, setShowNote] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const y = useMotionValue(0);
@@ -64,6 +75,8 @@ export function ExchangeProposalModal({
     if (!open) return;
     setLoading(true);
     setSelectedId(null);
+    setNote("");
+    setShowNote(false);
 
     getUserActiveListings(currentUserId)
       .then(setUserListings)
@@ -88,6 +101,7 @@ export function ExchangeProposalModal({
         const conversationId = await proposeExchange(
           targetListing.id,
           selectedId,
+          note.trim() || undefined,
         );
         onClose();
         router.push(`/messages/${conversationId}`);
@@ -97,7 +111,7 @@ export function ExchangeProposalModal({
         );
       }
     });
-  }, [selectedId, targetListing.id, onClose, router]);
+  }, [selectedId, targetListing.id, note, onClose, router]);
 
   const selectedListing = userListings.find((l) => l.id === selectedId);
 
@@ -144,7 +158,7 @@ export function ExchangeProposalModal({
             </header>
 
             {/* Content */}
-            <div className="flex-1 overflow-y-auto px-5 pt-5 pb-32">
+            <div className="flex-1 overflow-y-auto px-5 pt-5 pb-36">
               {/* Target listing */}
               <p className="text-sm font-medium text-neutral-600 mb-3">
                 Vous souhaitez obtenir…
@@ -181,7 +195,7 @@ export function ExchangeProposalModal({
 
               {/* User listings */}
               <p className="text-sm font-medium text-neutral-600 mb-3">
-                Choisissez parmi vos annonces :
+                Choisissez parmi vos annonces d'échange :
               </p>
 
               {loading ? (
@@ -196,13 +210,17 @@ export function ExchangeProposalModal({
               ) : userListings.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 text-center">
                   <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 mb-4">
-                    <Sprout className="h-8 w-8 text-primary" strokeWidth={1.5} />
+                    <Sprout
+                      className="h-8 w-8 text-primary"
+                      strokeWidth={1.5}
+                    />
                   </div>
                   <p className="text-sm font-medium text-neutral-900 mb-1">
-                    Aucune annonce active
+                    Aucune annonce d'échange active
                   </p>
                   <p className="text-sm text-neutral-600 mb-4 max-w-xs">
-                    Publiez d&apos;abord une plante pour pouvoir proposer un échange.
+                    Publiez une plante proposée à l'échange pour pouvoir
+                    faire une proposition.
                   </p>
                   <Button
                     variant="primary"
@@ -211,6 +229,7 @@ export function ExchangeProposalModal({
                       router.push("/donner");
                     }}
                   >
+                    <Plus className="h-4 w-4" />
                     Publier une annonce
                   </Button>
                 </div>
@@ -256,6 +275,49 @@ export function ExchangeProposalModal({
                       )}
                     </button>
                   ))}
+                </div>
+              )}
+
+              {/* Optional note — shown when listings are available */}
+              {userListings.length > 0 && (
+                <div className="mt-5">
+                  <button
+                    type="button"
+                    onClick={() => setShowNote((v) => !v)}
+                    className="flex items-center gap-1.5 text-sm text-neutral-500 hover:text-neutral-700 transition-colors"
+                  >
+                    <MessageSquare className="h-4 w-4" />
+                    {showNote ? "Masquer le message" : "Ajouter un message (facultatif)"}
+                    {showNote ? (
+                      <ChevronUp className="h-3.5 w-3.5" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+
+                  <AnimatePresence>
+                    {showNote && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="overflow-hidden"
+                      >
+                        <textarea
+                          className="mt-2 w-full rounded-card border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
+                          placeholder="Présentez votre plante, sa santé, sa provenance…"
+                          rows={3}
+                          maxLength={300}
+                          value={note}
+                          onChange={(e) => setNote(e.target.value)}
+                        />
+                        <p className="text-right text-xs text-neutral-400 mt-1">
+                          {note.length}/300
+                        </p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               )}
             </div>

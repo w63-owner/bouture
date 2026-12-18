@@ -1,65 +1,103 @@
+/**
+ * All transaction mutations go through atomic Postgres RPCs.
+ * Direct UPDATE on `transactions` is no longer allowed from the client
+ * (RLS update policies have been dropped in favour of RPC-level security).
+ */
 import { createClient } from "../client";
-import type { Database } from "@/lib/types/database.types";
 
-type TransactionStatus = Database["public"]["Enums"]["transaction_status"];
+export async function acceptTransaction(transactionId: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("accept_transaction", {
+    p_transaction_id: transactionId,
+  });
+  if (error) throw new Error(error.message);
+}
 
-export async function createTransaction(
-  giverId: string,
-  receiverId: string,
-  listingId: string,
-  offeredListingId?: string,
+export async function rejectTransaction(transactionId: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("reject_transaction", {
+    p_transaction_id: transactionId,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function cancelTransaction(transactionId: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("cancel_transaction", {
+    p_transaction_id: transactionId,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function counterProposeExchange(
+  oldTransactionId: string,
+  offeredListingId: string,
+  message?: string,
 ): Promise<string> {
   const supabase = createClient();
-
-  const { data, error } = await supabase
-    .from("transactions")
-    .insert({
-      giver_id: giverId,
-      receiver_id: receiverId,
-      listing_id: listingId,
-      offered_listing_id: offeredListingId ?? null,
-      status: "pending",
-    })
-    .select("id")
-    .single();
-
-  if (error) throw new Error(`Échec de la création de transaction : ${error.message}`);
-  return data.id;
+  const { data, error } = await supabase.rpc("counter_propose_exchange", {
+    p_old_transaction_id: oldTransactionId,
+    p_offered_listing_id: offeredListingId,
+    ...(message !== undefined ? { p_message: message } : {}),
+  });
+  if (error) throw new Error(error.message);
+  return data as string;
 }
 
+export async function proposeMeeting(
+  transactionId: string,
+  place: string,
+  meetingAt: Date | null,
+): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("propose_meeting", {
+    p_transaction_id: transactionId,
+    p_place: place,
+    p_meeting_at: meetingAt?.toISOString() ?? new Date().toISOString(),
+  });
+  if (error) throw new Error(error.message);
+}
+
+export interface ConfirmReceiptResult {
+  status: string;
+  giver_received_at: string | null;
+  receiver_received_at: string | null;
+}
+
+export async function confirmReceipt(
+  transactionId: string,
+): Promise<ConfirmReceiptResult> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("confirm_receipt", {
+    p_transaction_id: transactionId,
+  });
+  if (error) throw new Error(error.message);
+  return data as unknown as ConfirmReceiptResult;
+}
+
+export async function submitReview(
+  transactionId: string,
+  rating: number,
+  tags: string[],
+  body?: string,
+): Promise<string> {
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc("submit_review", {
+    p_transaction_id: transactionId,
+    p_rating: rating,
+    p_tags: tags,
+    ...(body !== undefined ? { p_body: body } : {}),
+  });
+  if (error) throw new Error(error.message);
+  return data as string;
+}
+
+/** Legacy shim — kept so code that hasn't migrated yet doesn't blow up at import time. */
 export async function updateTransactionStatus(
-  transactionId: string,
-  newStatus: TransactionStatus,
+  _transactionId: string,
+  _newStatus: string,
 ): Promise<void> {
-  const supabase = createClient();
-
-  const updateData: Record<string, unknown> = { status: newStatus };
-
-  if (newStatus === "giver_confirmed") {
-    updateData.giver_confirmed_at = new Date().toISOString();
-  }
-  if (newStatus === "completed") {
-    updateData.receiver_confirmed_at = new Date().toISOString();
-  }
-
-  const { error } = await supabase
-    .from("transactions")
-    .update(updateData)
-    .eq("id", transactionId);
-
-  if (error) throw new Error(`Échec de la mise à jour : ${error.message}`);
-}
-
-export async function linkTransactionToConversation(
-  transactionId: string,
-  conversationId: string,
-): Promise<void> {
-  const supabase = createClient();
-
-  const { error } = await supabase
-    .from("transactions")
-    .update({ conversation_id: conversationId })
-    .eq("id", transactionId);
-
-  if (error) throw new Error(`Échec du lien conversation : ${error.message}`);
+  throw new Error(
+    "updateTransactionStatus is deprecated. Use the specific RPC functions instead.",
+  );
 }
